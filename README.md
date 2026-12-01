@@ -127,17 +127,35 @@ uv run playwright install chromium
 
 > そのまま接続もしたいときは `./vpn setup --connect` を使います。
 
+### 4-3. どこからでも `vpn`、パスワード入力なしにする(おすすめ)
+
+```sh
+./vpn install
+```
+
+- `Password:` と聞かれたら **Mac のログインパスワード** を入力(この 1 回だけです)
+- これで次のようになります:
+  - どのフォルダからでも `vpn` と打つだけで接続できる(`~/.local/bin/vpn` にリンクを作ります)
+  - 接続・切断のたびに Mac のパスワードを聞かれなくなる
+- 仕組み: VPN の接続・切断だけを行う専用スクリプト `/usr/local/libexec/auto-vpn-openconnect` を置き、
+  それだけをパスワードなしで `sudo` できるように `/etc/sudoers.d/auto-vpn` に登録します
+  (openconnect そのものを許可すると、何でも管理者権限で実行できてしまうためです)
+- リポジトリのフォルダを移動したら、移動先で `./vpn install` をやり直してください
+
 ## 5. 使い方
 
 ```sh
-./vpn            # 接続する(このターミナルは開いたままにする。Ctrl+C で切断)
-./vpn -b         # バックグラウンドで接続(ターミナルを閉じても切れない)
-./vpn down       # バックグラウンド接続を切断
-./vpn --manual   # 絵柄だけ自分で選ぶ
-./vpn --debug    # ブラウザを表示しながら実行し、画面のスクリーンショットを保存(不具合調査用)
+vpn            # 接続する(このターミナルは開いたままにする。Ctrl+C で切断)
+vpn -b         # バックグラウンドで接続(ターミナルを閉じても切れない)
+vpn down       # バックグラウンド接続を切断
+vpn --manual   # 絵柄だけ自分で選ぶ
+vpn --debug    # ブラウザを表示しながら実行し、画面のスクリーンショットを保存(不具合調査用)
 ```
 
-- 接続時に `Password:` と聞かれたら、**Mac のログインパスワード** を入力してください
+(`./vpn install` をしていない場合は、リポジトリのフォルダで `./vpn` のように打ってください)
+
+- `./vpn install` 済みならパスワードは聞かれません。
+  未インストールだと接続時に `Password:` と聞かれるので、**Mac のログインパスワード** を入力してください
   (VPN 用の仮想ネットワークを作るのに管理者権限 `sudo` が必要なためです)
 - `Connected as ...` や `Established DTLS connection` のような表示が出たら接続できています
 
@@ -158,7 +176,9 @@ uv run playwright install chromium
 | `brew: command not found` | 2-2 の「Next steps」のコマンドを実行してから、ターミナルを開き直す |
 | `uv: command not found` / `openconnect: command not found` | `brew install openconnect uv git` をもう一度実行 |
 | `./vpn: Permission denied` | `chmod +x vpn` を実行 |
-| `先に ./vpn setup を実行してください` | 4-2 の `./vpn setup` を実行 |
+| `vpn: command not found` | リポジトリのフォルダで `./vpn install` を実行し、ターミナルを開き直す |
+| 接続のたびに Mac のパスワードを聞かれる | `./vpn install` を実行(openconnect を入れ直した場合もやり直す) |
+| `先に vpn setup を実行してください` | 4-2 の `./vpn setup` を実行 |
 | 絵柄の照合に自信がない / 認証に失敗した | **自動では再挑戦しません**(アカウントロック防止)。ブラウザが開くので自分で絵柄を選んでください。成功した入力で自動的に学習し直します |
 | 大学のパスワードや絵柄を変更した | `./vpn setup` をやり直す |
 | 接続できたのに大学のサイトが開けない | Cisco Secure Client が接続中でないか確認。`./vpn down` してから再接続 |
@@ -167,6 +187,7 @@ uv run playwright install chromium
 ## 7. アンインストール
 
 ```sh
+vpn uninstall                                        # vpn コマンドと sudo 設定(install した場合)
 rm -rf ~/auto-vpn                                    # ダウンロードしたフォルダ(場所は自分の環境に合わせる)
 rm -rf ~/.config/auto-vpn                            # 絵柄・設定
 security delete-generic-password -s auto-vpn-doshisha   # キーチェーンのパスワード
@@ -182,6 +203,7 @@ openconnect などのツールも消す場合は `brew uninstall openconnect uv`
 2. ヘッドレス Chromium でユーザー名・パスワード(Keychain から取得)を入力
 3. マトリクスの各セル(背景画像の div)の画像 ID(`aNN.gif` の形式)と画像ハッシュ (16x16 dHash) で、事前に学習した自分の絵柄を探して順番にクリック
 4. 取得した `acSamlv2Token` を ASA に渡してセッション cookie を取得し、`sudo openconnect --cookie-on-stdin` で接続
+   (`vpn install` 済みなら、引数を固定した root 所有のラッパー `/usr/local/libexec/auto-vpn-openconnect` 経由。sudoers ではこのラッパーだけを NOPASSWD にしています)
 
 絵柄の照合に自信が持てない場合や認証に失敗した場合は、自動で再試行せず、ブラウザを表示して手動入力に切り替わります。
 手動で成功した入力はそのまま学習し直されます。
